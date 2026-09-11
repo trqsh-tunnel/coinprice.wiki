@@ -7,11 +7,12 @@ Each coin is fetched from **several exchanges at once** and the **median** price
 ## Source chain (per coin)
 
 ```
-Binance → Bybit → Coinbase → CoinGecko → DexScreener → (+ CoinMarketCap if you set an API key)
+Binance · Bybit · Coinbase · CoinGecko · DexScreener · (+ CoinMarketCap if you set an API key)
 ```
 
 - All reachable sources are queried **in parallel** (`asyncio.gather`).
-- The median of all good answers is the price; any source more than **3% off** the median is discarded as an outlier (this really happens — e.g. a stale TON listing).
+- **Trust tiers:** aggregated venues (CoinGecko/Coinbase/CMC) outrank single-exchange USDT quotes (a stale listing like Binance's TON pair is dropped automatically); unverified DEX listings count **only** when nothing else answers.
+- The median of the trusted set is the price; anything further than **3%** off is discarded.
 - Popular tickers (BTC, ETH, …) use a hardcoded CoinGecko-id fast path — no extra network call, no added latency.
 
 ## Unknown / small-cap tickers
@@ -31,7 +32,7 @@ If nothing anywhere knows the ticker, the user gets a clear "not found" message 
 - **UZS** — USD × official rate from Uzbekistan's Central Bank (CBU), fallback: open.er-api.com.
 - **RUB** — USD × official rate from Russia's Central Bank (CBR), fallback: open.er-api.com.
 
-> Fiat rates change once a day, so they are cached for **10 minutes**. Crypto prices are cached for **15 seconds** so every user in one scheduler tick sees the same number.
+> Fiat rates change once a day, so they are cached for **10 minutes**. Fast exchanges refresh every **5 seconds** (manual lookups are always live); slow aggregators (CoinGecko/CMC) are cached **60 seconds**.
 
 ## Rate limits
 
